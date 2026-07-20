@@ -14,13 +14,33 @@ import (
 // newTestRouter wires a real gin router and real service to the in-memory
 // fake repo, so these tests exercise the full HTTP → handler → service path
 // without a database.
+// allowAll stands in for the auth middleware: handler tests verify HTTP
+// behavior, not authentication (the auth module tests that).
+func allowAll(c *gin.Context) { c.Next() }
+
 func newTestRouter(t *testing.T) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
 	svc := catalog.NewService(newFakeRepo())
-	catalog.RegisterRoutes(r.Group("/api/v1"), svc)
+	catalog.RegisterRoutes(r.Group("/api/v1"), svc, allowAll)
 	return r
+}
+
+// Writes must pass through the provided auth middleware; reads must not.
+func TestRoutes_OnlyWritesAreGuarded(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	svc := catalog.NewService(newFakeRepo())
+	deny := func(c *gin.Context) { c.AbortWithStatus(http.StatusUnauthorized) }
+	catalog.RegisterRoutes(r.Group("/api/v1"), svc, deny)
+
+	if w := do(t, r, http.MethodPost, "/api/v1/books", `{}`); w.Code != http.StatusUnauthorized {
+		t.Errorf("POST /books with denying guard = %d, want 401", w.Code)
+	}
+	if w := do(t, r, http.MethodGet, "/api/v1/books", ""); w.Code != http.StatusOK {
+		t.Errorf("GET /books with denying guard = %d, want 200 (reads are public)", w.Code)
+	}
 }
 
 func do(t *testing.T, r *gin.Engine, method, path, body string) *httptest.ResponseRecorder {

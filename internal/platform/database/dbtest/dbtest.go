@@ -33,7 +33,7 @@ func NewPool(t *testing.T) *pgxpool.Pool {
 	}
 	t.Cleanup(pool.Close)
 
-	if _, err := pool.Exec(ctx, "TRUNCATE books, orders, order_items"); err != nil {
+	if _, err := pool.Exec(ctx, "TRUNCATE books, orders, order_items, users, refresh_tokens"); err != nil {
 		t.Fatalf("truncate tables: %v", err)
 	}
 	return pool

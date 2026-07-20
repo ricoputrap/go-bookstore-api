@@ -15,10 +15,12 @@ type handler struct {
 }
 
 // RegisterRoutes mounts the catalog endpoints on the given route group.
-// This is the only HTTP surface of the module.
-func RegisterRoutes(rg *gin.RouterGroup, svc *Service) {
+// This is the only HTTP surface of the module. requireAuth guards the
+// write endpoints; reads stay public. The middleware is injected rather
+// than imported so this module stays independent of the auth module.
+func RegisterRoutes(rg *gin.RouterGroup, svc *Service, requireAuth gin.HandlerFunc) {
 	h := handler{svc: svc}
-	rg.POST("/books", h.createBook)
+	rg.POST("/books", requireAuth, h.createBook)
 	rg.GET("/books", h.listBooks)
 	rg.GET("/books/:id", h.getBook)
 }

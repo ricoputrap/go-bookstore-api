@@ -1,4 +1,6 @@
-TEST_DATABASE_URL := postgres://bookstore:bookstore@localhost:5433/bookstore_test?sslmode=disable
+TEST_DB_PORT ?= 5433
+export TEST_DB_PORT
+TEST_DATABASE_URL := postgres://bookstore:bookstore@localhost:$(TEST_DB_PORT)/bookstore_test?sslmode=disable
 
 .PHONY: help run up down test test.unit test.integration test.e2e test.all test-db-up test-db-down lint
 

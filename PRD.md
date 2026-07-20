@@ -12,6 +12,8 @@ A backend API for a small online bookstore. Staff manage the book catalog; custo
 | **Customer** | Browse books, buy one or more books in a single order, see their order |
 | **Operations** | Health endpoint for monitoring, one-command local setup |
 
+Anyone can browse without an account, but **writing (adding books, placing orders) requires a registered account** and a valid session. The product does not yet distinguish staff from customers — roles are a suggested exercise.
+
 ## 3. Use cases
 
 ### UC-1: Stock the catalog
@@ -30,6 +32,15 @@ A customer submits their email and a list of items (book id + quantity). The sys
 ### UC-4: Review an order
 A customer fetches an order by id and sees its items, snapshot prices, total, and status.
 
+### UC-5: Create an account
+A user registers with a username (≥3 characters) and password (≥8 characters). Duplicate usernames are rejected (409); the password is never stored or echoed in plain form.
+
+### UC-6: Log in and stay logged in
+A user logs in and receives a short-lived access token plus a long-lived refresh token. When the access token expires, the client trades the refresh token for a fresh pair — the used refresh token is invalidated, so each one works exactly once. A failed login never reveals whether the username or the password was wrong.
+
+### UC-7: Log out
+A user logs out by submitting their refresh token, which is revoked so the session cannot be renewed. Logout always succeeds, even for an already-dead token.
+
 ## 4. Functional requirements
 
 - FR-1: CRUD subset for books: create, get, list.
@@ -38,6 +49,10 @@ A customer fetches an order by id and sees its items, snapshot prices, total, an
 - FR-4: All-or-nothing orders: partial fulfillment never occurs.
 - FR-5: Money is handled in integer cents.
 - FR-6: Errors are JSON with an `error` field and a correct HTTP status.
+- FR-7: All write endpoints (create book, place order) require authentication; all reads and the health check stay public.
+- FR-8: Passwords are stored only as bcrypt hashes — never in plain text, never returned by the API.
+- FR-9: Failed logins return the identical error for unknown username and wrong password (no account enumeration).
+- FR-10: Sessions are revocable: logout kills the refresh token, and each refresh token is single-use (rotated on refresh).
 
 ## 5. Non-functional requirements
 
@@ -48,4 +63,4 @@ A customer fetches an order by id and sees its items, snapshot prices, total, an
 
 ## 6. Out of scope (deliberately)
 
-Authentication/authorization, payments, book updates/deletes, order cancellation, pagination, customer accounts, email notifications. Each would add code volume without adding new architectural lessons; several are good exercises for the reader (see SRS §8).
+Authorization/roles (any authenticated user can do anything — staff vs customer is a suggested exercise), payments, book updates/deletes, order cancellation, pagination, email notifications. Each would add code volume without adding new architectural lessons; several are good exercises for the reader (see SRS §8).

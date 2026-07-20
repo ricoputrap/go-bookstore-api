@@ -12,6 +12,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/ricoputrapradana/go-rest-gin/internal/app"
+	"github.com/ricoputrapradana/go-rest-gin/internal/auth"
 	"github.com/ricoputrapradana/go-rest-gin/internal/platform/config"
 	"github.com/ricoputrapradana/go-rest-gin/internal/platform/database"
 )
@@ -45,8 +46,12 @@ func run() error {
 	defer pool.Close()
 
 	srv := &http.Server{
-		Addr:              cfg.HTTPAddr,
-		Handler:           app.NewRouter(pool),
+		Addr: cfg.HTTPAddr,
+		Handler: app.NewRouter(pool, auth.Config{
+			JWTSecret:       []byte(cfg.JWTSecret),
+			AccessTokenTTL:  cfg.AccessTokenTTL,
+			RefreshTokenTTL: cfg.RefreshTokenTTL,
+		}),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 

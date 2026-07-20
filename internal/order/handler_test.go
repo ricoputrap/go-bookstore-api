@@ -11,14 +11,31 @@ import (
 	"github.com/ricoputrapradana/go-rest-gin/internal/order"
 )
 
+func allowAll(c *gin.Context) { c.Next() }
+
 func newTestRouter(t *testing.T) (*gin.Engine, *fakeCatalog) {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	r := gin.New()
 	cat := newFakeCatalog()
 	svc := order.NewService(newFakeRepo(), cat)
-	order.RegisterRoutes(r.Group("/api/v1"), svc)
+	order.RegisterRoutes(r.Group("/api/v1"), svc, allowAll)
 	return r, cat
+}
+
+func TestRoutes_OnlyWritesAreGuarded(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	r := gin.New()
+	svc := order.NewService(newFakeRepo(), newFakeCatalog())
+	deny := func(c *gin.Context) { c.AbortWithStatus(http.StatusUnauthorized) }
+	order.RegisterRoutes(r.Group("/api/v1"), svc, deny)
+
+	if w := do(t, r, http.MethodPost, "/api/v1/orders", `{}`); w.Code != http.StatusUnauthorized {
+		t.Errorf("POST /orders with denying guard = %d, want 401", w.Code)
+	}
+	if w := do(t, r, http.MethodGet, "/api/v1/orders/some-id", ""); w.Code == http.StatusUnauthorized {
+		t.Errorf("GET /orders/:id must not be guarded, got 401")
+	}
 }
 
 func do(t *testing.T, r *gin.Engine, method, path, body string) *httptest.ResponseRecorder {

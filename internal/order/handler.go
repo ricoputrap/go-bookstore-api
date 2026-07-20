@@ -13,9 +13,10 @@ type handler struct {
 }
 
 // RegisterRoutes mounts the order endpoints on the given route group.
-func RegisterRoutes(rg *gin.RouterGroup, svc *Service) {
+// requireAuth guards order placement; reads stay public.
+func RegisterRoutes(rg *gin.RouterGroup, svc *Service, requireAuth gin.HandlerFunc) {
 	h := handler{svc: svc}
-	rg.POST("/orders", h.placeOrder)
+	rg.POST("/orders", requireAuth, h.placeOrder)
 	rg.GET("/orders/:id", h.getOrder)
 }
 

@@ -8,6 +8,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/ricoputrapradana/go-rest-gin/internal/auth"
 	"github.com/ricoputrapradana/go-rest-gin/internal/catalog"
 	"github.com/ricoputrapradana/go-rest-gin/internal/order"
 )
@@ -15,7 +16,7 @@ import (
 // NewRouter assembles the full HTTP application on top of a database pool.
 // Both cmd/api (production) and the e2e tests use this, so e2e tests
 // exercise exactly the wiring that ships.
-func NewRouter(pool *pgxpool.Pool) *gin.Engine {
+func NewRouter(pool *pgxpool.Pool, authCfg auth.Config) *gin.Engine {
 	// Wire each module: Postgres repository → service.
 	catalogSvc := catalog.NewService(catalog.NewPGRepository(pool))
 
@@ -25,6 +26,13 @@ func NewRouter(pool *pgxpool.Pool) *gin.Engine {
 		order.NewPGRepository(pool),
 		order.NewCatalogGateway(catalogSvc),
 	)
+
+	authSvc := auth.NewService(
+		auth.NewPGUserRepository(pool),
+		auth.NewPGTokenRepository(pool),
+		authCfg,
+	)
+	requireAuth := auth.RequireAuth(authSvc)
 
 	r := gin.New()
 	r.Use(gin.Logger(), gin.Recovery())
@@ -38,7 +46,8 @@ func NewRouter(pool *pgxpool.Pool) *gin.Engine {
 	})
 
 	api := r.Group("/api/v1")
-	catalog.RegisterRoutes(api, catalogSvc)
-	order.RegisterRoutes(api, orderSvc)
+	auth.RegisterRoutes(api, authSvc)
+	catalog.RegisterRoutes(api, catalogSvc, requireAuth)
+	order.RegisterRoutes(api, orderSvc, requireAuth)
 	return r
 }

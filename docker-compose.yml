@@ -6,6 +6,10 @@ services:
     environment:
       DATABASE_URL: postgres://bookstore:bookstore@db:5432/bookstore?sslmode=disable
       GIN_MODE: release
+      # Dev-only secret. In production, inject a random 32+ char secret
+      # from a secret manager — never commit a real one.
+      JWT_SECRET: dev-only-secret-change-me-32chars!
+
     depends_on:
       db:
         condition: service_healthy
@@ -37,7 +41,8 @@ services:
       POSTGRES_PASSWORD: bookstore
       POSTGRES_DB: bookstore_test
     ports:
-      - "5433:5432"
+      # Override with TEST_DB_PORT if 5433 is taken on your machine.
+      - "${TEST_DB_PORT:-5433}:5432"
     tmpfs:
       - /var/lib/postgresql/data
     healthcheck:
